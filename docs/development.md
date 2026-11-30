@@ -239,8 +239,9 @@ mutable tags are rejected. Normal local commands continue to build using Docker'
 layer cache. Changing the Dockerfile or either simulator patch invalidates CI's
 image cache.
 
-The PR UI job has a **five-minute timeout** to allow image preparation and runner
-variation; other PR jobs retain their **three-minute timeout**. PR checks restore
+The PR UI job has a **ten-minute timeout** to allow image preparation and runner
+variation, or 60 minutes when the PR changes the Dockerfile or a simulator patch;
+other PR jobs retain their **three-minute timeout**. PR checks restore
 existing simulator images and never compile Rust; a missing image fails promptly
 with preparation instructions. `main` and release checks can build on cache misses. The independent
 **UI simulator images** workflow refreshes the default-branch caches daily so
