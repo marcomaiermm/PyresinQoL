@@ -505,7 +505,7 @@ returns with the saved setting when mouse/keyboard mode resumes. Its click handl
 also checks controller mode and combat before opening the cooldown settings.
 
 `tests/integration/core/settings.lua` checks the ownership boundary, menu lifecycle, native callbacks,
-combat, scale, repeated layout passes and controller transitions. The optional Elune check
+combat, scale, repeated layout passes and controller transitions. The Elune check
 `elune tools/check-gamepad-menu-taint.lua /path/to/Interface/AddOns` loads native
 layout, menu and gamepad binding/action-bar code with frame-engine stubs. It
 reproduced the blocked call with the former child button and passes after isolation;
@@ -565,11 +565,15 @@ hides popups runs tainted (the guild window then blocked `C_Discord.IsUserOAuthe
 Never reassign Blizzard globals such as `StaticPopupDialogs`, even to the same table:
 doing so taints its reference, and later native popup/ESC registration can carry
 that taint into `SpellStopCasting()`. `tests/integration/core/settings.lua` rejects global writes from the action-bar
-settings builder. The optional native dispatch regression runs with
+settings builder. The native dispatch regression runs with
 [Elune](https://github.com/Meorawr/elune):
 `elune tools/check-escape-taint.lua /path/to/Interface/AddOns` (use the built Lua
 executable as `elune`). It loads the native ESC, Game and HelpFrame code and checks
 secure execution after addon registration; it does not replace an in-client test.
+CI runs both Elune checks after the Forever UI tests with
+`bash tools/check-taint.sh <image>`, which downloads the pinned, checksummed Elune
+release and reads Blizzard's code from the simulator image. Run it locally with
+`bash tools/check-taint.sh pyresinqol-ui:forever`.
 
 ### Native player cast bar
 
