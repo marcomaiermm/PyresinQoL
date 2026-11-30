@@ -152,6 +152,25 @@ ns.RegisterModule("flightTimer", function(module)
         local yards, points = RouteInfo(slot)
         pending = yards and { yards = yards, points = points, clicked = GetTime() }
     end)
+    -- The flight master's tooltip on a reachable node, under the cost: the ETA the bar would start with.
+    local function AddETA(slot)
+        if not module.GetFlightTimerOption("flightTimerMapTime") then return end
+        local yards = RouteInfo(slot)
+        if not yards then return end
+        local eta = math.floor(yards / (Speed() * SpeedMultiplier()) + 0.5)
+        GameTooltip_AddHighlightLine(GameTooltip, ns.L.flightTimerTooltip:format(SecondsToClock(eta)))
+        GameTooltip:Show()
+    end
+    hooksecurefunc("TaxiNodeOnButtonEnter", function(button)
+        if TaxiNodeGetType(button:GetID()) == "REACHABLE" then AddETA(button:GetID()) end
+    end)
+    -- The map flight masters; pins copy the mixin when created, which is after this load.
+    EventUtil.ContinueOnAddOnLoaded("Blizzard_FlightMap", function()
+        hooksecurefunc(FlightMap_FlightPointPinMixin, "OnMouseEnter", function(pin)
+            local node = pin.taxiNodeData
+            if node.state == Enum.FlightPathState.Reachable then AddETA(node.slotIndex) end
+        end)
+    end)
     -- Blizzard's own leave button calls this during a taxi.
     hooksecurefunc("TaxiRequestEarlyLanding", function()
         if flight and not flight.preview then Retarget() end

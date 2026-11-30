@@ -16,6 +16,7 @@ module.flightTimerOptions = {
         { "none", L.flightMarkerNone } } },
     { key = "flightTimerTime", label = L.flightTimerTime, default = "left", choices = {
         { "off", L.flightTimeOff }, { "left", L.flightTimeLeft }, { "total", L.flightTimeTotal } } },
+    { key = "flightTimerMapTime", label = L.flightTimerMapTime, default = true },
     { key = "flightTimerFlags", section = true, label = L.flightTimerFlags, default = "destination", choices = {
         { "both", L.flightFlagsBoth }, { "departure", L.flightFlagsDeparture },
         { "destination", L.flightFlagsDestination }, { "none", L.flightFlagsNone } } },
