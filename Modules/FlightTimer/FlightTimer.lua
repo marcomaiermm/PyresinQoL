@@ -1,10 +1,12 @@
 local _, ns = ...
 
--- ETA for flight master flights, shown by Bar.lua. The client exposes no flight duration, so time is
--- route length (Data.lua) / speed, with the speed corrected by every flight that lands normally. A
--- route with a hop missing from the data shows nothing. A /reload mid-flight resumes the bar; a relog
--- or crash drops it until the next takeoff. The Edit Mode mover and options are in EditMode.lua.
-local DEFAULT_SPEED = 30.4 -- yards per second until the first landing; each one corrects it
+-- ETA for flight master flights, shown by Bar.lua. The client exposes no flight duration, so a route
+-- takes as long as its last flights here, else its measured time (Times.lua), else its length
+-- (Data.lua) / speed. Every flight that lands normally is remembered for its route, and a direct one
+-- corrects the speed. A route with a hop missing from the length data shows nothing. A /reload
+-- mid-flight resumes the bar; a relog or crash drops it until the next takeoff. The Edit Mode mover
+-- and options are in EditMode.lua.
+local DEFAULT_SPEED = 30.4 -- yards per second until the first direct landing; each one corrects it
 local PREVIEW_SECONDS = 20
 
 -- Preview: a real route per faction, its node ids on the continent's map (Kalimdor, Eastern Kingdoms),
@@ -15,7 +17,7 @@ local PREVIEW_ROUTES = {
 }
 
 ns.RegisterModule("flightTimer", function(module)
-    local routes = ns.flightTimerRoutes
+    local routes, times = ns.flightTimerRoutes, ns.flightTimerTimes or {}
     local bar, display = module.flightTimerBar, module.flightTimerDisplay
 
     local ticker
@@ -34,8 +36,14 @@ ns.RegisterModule("flightTimer", function(module)
         return (node and node.activeRank or 0) > 0 and 1.2 or 1
     end
 
+    -- A route's seconds without Frequent Flier (see the top). Learned across characters like the speed.
+    local function Seconds(key, yards)
+        return PyresinQoLFlightTimes and PyresinQoLFlightTimes[key] or times[key] or yards / Speed()
+    end
+
     -- Sums the stored length of every hop to slot; nil when a hop is missing from the data. Also
-    -- returns every node on the way, start first, with the yards flown to reach it.
+    -- returns every node on the way, start first, with the yards flown to reach it, and the route's
+    -- key: the node ids of its stops joined with ":", start first.
     local function RouteInfo(slot)
         local hops = GetNumRoutes(slot)
         if hops < 1 then return nil end
@@ -43,17 +51,19 @@ ns.RegisterModule("flightTimer", function(module)
         local nodes = mapID and C_TaxiMap and C_TaxiMap.GetAllTaxiNodes(mapID)
         local idBySlot = {}
         for _, node in ipairs(nodes or idBySlot) do idBySlot[node.slotIndex] = node.nodeID end
-        local yards = 0
-        local points = { { name = TaxiNodeName(TaxiGetNodeSlot(slot, 1, true)), yards = 0 } }
+        local startSlot = TaxiGetNodeSlot(slot, 1, true)
+        local yards, ids = 0, { idBySlot[startSlot] }
+        local points = { { name = TaxiNodeName(startSlot), yards = 0 } }
         for hop = 1, hops do
             local toSlot = TaxiGetNodeSlot(slot, hop, false)
-            local from, to = idBySlot[TaxiGetNodeSlot(slot, hop, true)], idBySlot[toSlot]
+            local from, to = ids[hop], idBySlot[toSlot]
             local hopYards = from and to and routes[from * 10000 + to]
             if not hopYards then return nil end
             yards = yards + hopYards
+            ids[hop + 1] = to
             points[#points + 1] = { name = TaxiNodeName(toSlot), yards = yards }
         end
-        if yards > 0 then return yards, points end
+        if yards > 0 then return yards, points, table.concat(ids, ":") end
     end
 
     local StartPreview, Land
@@ -86,16 +96,16 @@ ns.RegisterModule("flightTimer", function(module)
         if not ticker then ticker = C_Timer.NewTicker(1, Tick) end
     end
 
-    -- points: every node on the way, start first (see RouteInfo).
+    -- points and key: every node on the way, start first, and the route (see RouteInfo).
     -- preview: a fast-forward flight that neither lands nor learns; scale is how much faster its clock runs.
-    local function StartFlight(yards, points, preview)
-        flight = { yards = yards, start = GetTime(), points = points, preview = preview }
+    local function StartFlight(yards, points, key, preview)
+        flight = { yards = yards, start = GetTime(), points = points, key = key, preview = preview }
         if preview then
             flight.eta = PREVIEW_SECONDS
-            flight.scale = PREVIEW_SECONDS / (yards / Speed())
+            flight.scale = PREVIEW_SECONDS / Seconds(key, yards)
         else
             flight.mult = SpeedMultiplier()
-            flight.eta = yards / (Speed() * flight.mult)
+            flight.eta = Seconds(key, yards) / flight.mult
             -- Per character and outside the profiles; Retarget's changes land in the same table.
             PyresinQoLFlight = flight
         end
@@ -114,7 +124,7 @@ ns.RegisterModule("flightTimer", function(module)
             if i > 1 then yards = yards + routes[route[i - 1] * 10000 + nodeID] end
             points[i] = { name = names[nodeID], yards = yards }
         end
-        StartFlight(yards, points, true)
+        StartFlight(yards, points, table.concat(route, ":"), true)
     end
 
     -- An early landing stops at the next node on the way: the timer and the route end there.
@@ -135,13 +145,18 @@ ns.RegisterModule("flightTimer", function(module)
         bar.Show(flight)
     end
 
-    -- Moves the stored speed a quarter of the way toward what this flight measured; a flight more
-    -- than a third off is bad data. The stored speed excludes Frequent Flier.
+    -- Remembers the flight's time for its route, averaged with the last one. A direct flight also moves
+    -- the speed a quarter of the way toward what it measured: at a stop the server may cut the corner,
+    -- which no length shows. A flight more than a third off is bad data for the speed (Mount Hyjal is
+    -- flown faster). Both exclude Frequent Flier.
     function Land()
         if not flight.early then
-            local measured = flight.yards / (GetTime() - flight.start) / flight.mult
-            local speed = Speed()
-            if measured > speed * 0.75 and measured < speed * 1.33 then
+            local seconds = (GetTime() - flight.start) * flight.mult
+            PyresinQoLFlightTimes = PyresinQoLFlightTimes or {}
+            local last = PyresinQoLFlightTimes[flight.key]
+            PyresinQoLFlightTimes[flight.key] = last and (last + seconds) / 2 or seconds
+            local measured, speed = flight.yards / seconds, Speed()
+            if #flight.points == 2 and measured > speed * 0.75 and measured < speed * 1.33 then
                 PyresinQoLFlightSpeed = speed + (measured - speed) * 0.25
             end
         end
@@ -149,15 +164,15 @@ ns.RegisterModule("flightTimer", function(module)
     end
 
     hooksecurefunc("TakeTaxiNode", function(slot)
-        local yards, points = RouteInfo(slot)
-        pending = yards and { yards = yards, points = points, clicked = GetTime() }
+        local yards, points, key = RouteInfo(slot)
+        pending = yards and { yards = yards, points = points, key = key, clicked = GetTime() }
     end)
     -- The flight master's tooltip on a reachable node, under the cost: the ETA the bar would start with.
     local function AddETA(slot)
         if not module.GetFlightTimerOption("flightTimerMapTime") then return end
-        local yards = RouteInfo(slot)
+        local yards, _, key = RouteInfo(slot)
         if not yards then return end
-        local eta = math.floor(yards / (Speed() * SpeedMultiplier()) + 0.5)
+        local eta = math.floor(Seconds(key, yards) / SpeedMultiplier() + 0.5)
         GameTooltip_AddHighlightLine(GameTooltip, ns.L.flightTimerTooltip:format(SecondsToClock(eta)))
         GameTooltip:Show()
     end
@@ -201,7 +216,7 @@ ns.RegisterModule("flightTimer", function(module)
             -- click the server refused leaves pending behind; a takeoff minutes later must not
             -- start from it (a stun right after is ended by Tick's not-on-taxi check).
             if pending and GetTime() - pending.clicked < 5 then
-                StartFlight(pending.yards, pending.points)
+                StartFlight(pending.yards, pending.points, pending.key)
             end
             pending = nil
         elseif event == "PLAYER_CONTROL_GAINED" then

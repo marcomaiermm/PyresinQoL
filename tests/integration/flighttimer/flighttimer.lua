@@ -113,8 +113,8 @@ FlightMap_FlightPointPinMixin = {}
 EventUtil = { ContinueOnAddOnLoaded = function(addon, callback) assert(addon == "Blizzard_FlightMap"); callback() end }
 function TakeTaxiNode(slot) hooks.TakeTaxiNode(slot) end
 function TaxiRequestEarlyLanding() hooks.TaxiRequestEarlyLanding() end
--- Slots 1 (start), 2 and 3 are nodes 10, 20, 30; the flight goes 1 -> 2 -> 3.
-function GetNumRoutes() return 2 end
+-- Slots 1 (start), 2 and 3 are nodes 10, 20, 30; slot 2 is a direct flight, slot 3 goes 1 -> 2 -> 3.
+function GetNumRoutes(slot) return slot - 1 end
 function TaxiGetNodeSlot(_, hop, source) return source and hop or hop + 1 end
 function TaxiNodeName(slot) return ({ "Start, North", "Middle, Centre", "End, South" })[slot] end
 function GetTaxiMapID() return 1 end
@@ -128,6 +128,7 @@ end }
 assert(loadfile("Modules/EditMode/CustomDisplay.lua"))("PyresinQoL", ns)
 assert(loadfile("Settings/Controls.lua"))("PyresinQoL", ns)
 assert(loadfile("Modules/FlightTimer/Data.lua"))("PyresinQoL", ns)
+assert(loadfile("Modules/FlightTimer/Times.lua"))("PyresinQoL", ns)
 -- 3040 yards per hop: 100 s each at the default 30.4 yards/s.
 ns.flightTimerRoutes[10 * 10000 + 20] = 3040
 ns.flightTimerRoutes[20 * 10000 + 30] = 3040
@@ -154,10 +155,15 @@ hooks.TaxiNodeOnButtonEnter({ GetID = function() return 1 end })
 hooks.TaxiNodeOnButtonEnter({ GetID = function() return 2 end })
 FlightMap_FlightPointPinMixin.OnMouseEnter({ taxiNodeData = { state = Enum.FlightPathState.Unreachable, slotIndex = 2 } })
 assert(#tooltipLines == 2 and tooltipLines[1] == "Flight time: 3:20" and tooltipLines[2] == tooltipLines[1], tooltipLines[1])
+-- A measured time of the route goes before its length.
+ns.flightTimerTimes["10:20:30"] = 150
+hooks.TaxiNodeOnButtonEnter({ GetID = function() return 3 end })
+assert(tooltipLines[3] == "Flight time: 2:30", tooltipLines[3])
+ns.flightTimerTimes["10:20:30"] = nil
 -- Switched off, the tooltip stays Blizzard's.
 PyresinQoLDB.flightTimerMapTime = false
 hooks.TaxiNodeOnButtonEnter({ GetID = function() return 3 end })
-assert(#tooltipLines == 2)
+assert(#tooltipLines == 3)
 PyresinQoLDB.flightTimerMapTime = nil
 display.scripts.OnEvent(display, "PLAYER_LOGIN")
 assert(display.point[1] == "CENTER" and display.point[4] == 0 and display.point[5] == 250)
@@ -166,9 +172,9 @@ local timeText
 for _, text in ipairs(fontStrings) do if text.template == "GameFontHighlight" then timeText = text end end
 local function Event(event) display.scripts.OnEvent(display, event) end
 local function Tick() assert(ticker and not ticker.cancelled); ticker.callback() end
-local function Takeoff()
+local function Takeoff(slot)
     onTaxi = false
-    TakeTaxiNode(3)
+    TakeTaxiNode(slot or 3)
     Event("PLAYER_CONTROL_LOST")
     onTaxi = true
 end
@@ -224,24 +230,35 @@ Setting("flightTimerTime"):SetValue("total")
 assert(timeText.text == "2:30 / 3:20", "The total shows at once, not on the next tick")
 PyresinQoLDB.flightTimerTime = nil
 
--- A normal landing learns a quarter of the way toward the measured speed.
-Land(140) -- 6080 yards in 190 s = 32 yards/s
+-- A normal landing remembers the route's time for its next flight, a later one is averaged in, and
+-- its own time goes before a measured one. Only a direct flight moves the speed.
+Land(140) -- 190 s
 assert(not display.shown and ticker.cancelled)
-Approx(PyresinQoLFlightSpeed, 30.4 + 1.6 / 4)
--- An outlier more than a third off is ignored.
-local learned = PyresinQoLFlightSpeed
+assert(PyresinQoLFlightTimes["10:20:30"] == 190 and PyresinQoLFlightSpeed == nil)
+ns.flightTimerTimes["10:20:30"] = 150
 Takeoff()
-Land(50)
+assert(timeText.text == "3:10", timeText.text)
+ns.flightTimerTimes["10:20:30"] = nil
+Land(200)
+assert(PyresinQoLFlightTimes["10:20:30"] == 195)
+Takeoff(2) -- 3040 yards: 100 s at the default speed
+assert(timeText.text == "1:40", timeText.text)
+Land(95) -- 32 yards/s: a quarter of the way there
+Approx(PyresinQoLFlightSpeed, 30.4 + 1.6 / 4)
+-- A direct flight more than a third off leaves the speed.
+local learned = PyresinQoLFlightSpeed
+Takeoff(2)
+Land(25)
 assert(PyresinQoLFlightSpeed == learned)
--- So is an early landing, which also retargets the route to the next stop.
+-- An early landing learns nothing and retargets the route to the next stop.
 Takeoff()
 now = now + 50
 Tick()
 TaxiRequestEarlyLanding()
--- Halfway at 98.7 s, 50 s in: 0:49 left.
-assert(timeText.text == "0:49", timeText.text)
+-- The stop halfway through the 195 s at 97.5 s, 50 s in: 0:48 left.
+assert(timeText.text == "0:48", timeText.text)
 Land(50)
-assert(PyresinQoLFlightSpeed == learned and not display.shown)
+assert(PyresinQoLFlightSpeed == learned and PyresinQoLFlightTimes["10:20:30"] == 195 and not display.shown)
 
 -- A pending click older than five seconds must not start a flight.
 TakeTaxiNode(3)
@@ -254,19 +271,25 @@ Takeoff()
 now = now + 3
 onTaxi = false
 Tick()
-assert(not display.shown and PyresinQoLFlightSpeed == learned)
+assert(not display.shown and PyresinQoLFlightSpeed == learned and PyresinQoLFlightTimes["10:20:30"] == 195)
 
--- Frequent Flier: 20% faster, and the stored speed excludes it.
-PyresinQoLFlightSpeed = nil
+-- Frequent Flier: 20% faster, and neither the route times nor the speed include it.
+PyresinQoLFlightSpeed, PyresinQoLFlightTimes = nil, nil
 rank = 1
 Takeoff()
 assert(timeText.text == "2:47", timeText.text) -- 6080 / (30.4 * 1.2) = 166.7 s
-Land(150) -- 6080 / 150 / 1.2 = 33.78 yards/s
-Approx(PyresinQoLFlightSpeed, 30.4 + (6080 / 150 / 1.2 - 30.4) / 4)
+Land(150)
+assert(PyresinQoLFlightTimes["10:20:30"] == 180)
+Takeoff()
+assert(timeText.text == "2:30", timeText.text)
+Land(150)
+Takeoff(2)
+Land(75) -- 3040 / 75 / 1.2 = 33.78 yards/s
+Approx(PyresinQoLFlightSpeed, 30.4 + (3040 / 75 / 1.2 - 30.4) / 4)
 rank = 0
 -- Without the node info at all, no perk is assumed.
 C_Traits.GetConfigIDByTreeID = function() return nil end
-PyresinQoLFlightSpeed = nil
+PyresinQoLFlightSpeed, PyresinQoLFlightTimes = nil, nil
 Takeoff()
 assert(timeText.text == "3:20", timeText.text)
 Land(200)
@@ -278,7 +301,7 @@ ns.flightTimerRoutes[20 * 10000 + 30] = nil
 Takeoff()
 assert(not display.shown and PyresinQoLFlight == nil)
 Land(65)
-assert(PyresinQoLFlightSpeed == nil, "Nothing is learned without a route length")
+assert(PyresinQoLFlightSpeed == nil and PyresinQoLFlightTimes["10:20:30"] == 200, "Nothing is learned without a route length")
 ns.flightTimerRoutes[20 * 10000 + 30] = removed
 
 -- Edit Mode runs the preview, restarts it, and ends it on exit.
@@ -367,9 +390,8 @@ Tick()
 local before = timeText.text
 Reload(false, true)
 assert(display.shown and timeText.text == before, timeText.text .. " ~= " .. before)
-Land(150) -- 6080 yards in 200 s
-Approx(PyresinQoLFlightSpeed, learned + (30.4 - learned) / 4)
-assert(PyresinQoLFlight == nil)
+Land(150) -- 200 s, averaged with the 195 s before
+assert(PyresinQoLFlightTimes["10:20:30"] == 197.5 and PyresinQoLFlight == nil)
 -- An early landing request survives a reload too.
 Takeoff()
 now = now + 50
@@ -406,4 +428,4 @@ Land(190)
 callbacks["EditMode.Enter"]()
 assert(display.shown and PyresinQoLFlight == nil)
 callbacks["EditMode.Exit"]()
-print("PASS: flight timer routes, ETA, speed learning, early landing, Frequent Flier, Edit Mode preview and options, /reload recovery")
+print("PASS: flight timer routes, measured and learned route times, ETA, speed learning, early landing, Frequent Flier, Edit Mode preview and options, /reload recovery")
