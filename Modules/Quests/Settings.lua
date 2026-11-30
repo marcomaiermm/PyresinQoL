@@ -20,7 +20,9 @@ ns.RegisterModuleSettings("quests", function(module, context)
     function module.MaybePromptQuestSparklesRestart()
         if not module.questSparklesRestartPending or context.canvas:IsShown() then return end
         module.questSparklesRestartPending = nil
-        if sparkles:GetValue() ~= true then ns.ShowDialog("PYRESINQOL_QUEST_SPARKLES_RESTART") end
+        if sparkles:GetValue() == true then return end
+        -- Escape's CloseSpecialWindows hides the canvas before the later-registered dialog; open after that pass.
+        C_Timer.After(0, function() ns.ShowDialog("PYRESINQOL_QUEST_SPARKLES_RESTART") end)
     end
     context.canvas:HookScript("OnHide", module.MaybePromptQuestSparklesRestart)
 end)

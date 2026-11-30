@@ -49,7 +49,9 @@ UI.Flow("quest sparkles: opt-in, canceled reminder and restart dialog only after
         assertFalse(UI.VisibleSetting(list, setting).Checkbox:GetChecked())
         CheckCVars(false)
         assertNil(UI.Dialog(dialog))
-        UI.Click(canvas.ClosePanelButton, UIParent, "Close after disabling sparkles")
+        -- Escape walks UISpecialFrames; the dialog, registered after the canvas, must survive that pass.
+        assertTrue(PyresinQoLDialog ~= nil, "An earlier flow registered the addon dialog")
+        CloseSpecialWindows()
     end,
     function(canvas)
         assertFalse(canvas:IsShown())
