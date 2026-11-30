@@ -107,7 +107,8 @@ local tooltipLines = {}
 GameTooltip = { Show = function() end }
 function GameTooltip_AddHighlightLine(_, text) tooltipLines[#tooltipLines + 1] = text end
 function SecondsToClock(sec) return string.format("%d:%02d", math.floor(sec / 60), sec % 60) end
-function TaxiNodeGetType(slot) return slot == 1 and "CURRENT" or "REACHABLE" end
+-- Slot 2 has a known route but is unreachable on this map, so only the state keeps its ETA out.
+function TaxiNodeGetType(slot) return ({ "CURRENT", "UNREACHABLE", "REACHABLE" })[slot] end
 FlightMap_FlightPointPinMixin = {}
 EventUtil = { ContinueOnAddOnLoaded = function(addon, callback) assert(addon == "Blizzard_FlightMap"); callback() end }
 function TakeTaxiNode(slot) hooks.TakeTaxiNode(slot) end
@@ -145,11 +146,13 @@ assert(display.name == "PyresinQoLFlightTimer" and not display.shown)
 assert(mover.system.GetSystemName() == "PyresinQoL · Flight Timer" and not mover.shown)
 assert(ns.customEditModeDisplays[1] == display.customEditModeEntry and display.customEditModeEntry.frame == display)
 
--- Hovering a reachable node shows the ETA under the cost, on both flight master maps; the start shows none.
+-- Hovering a reachable node shows the ETA under the cost, on both flight master maps; the start and unreachable nodes show none.
 hooks.TaxiNodeOnButtonEnter({ GetID = function() return 3 end })
 FlightMap_FlightPointPinMixin.OnMouseEnter({ taxiNodeData = { state = Enum.FlightPathState.Reachable, slotIndex = 3 } })
 FlightMap_FlightPointPinMixin.OnMouseEnter({ taxiNodeData = { state = Enum.FlightPathState.Current, slotIndex = 1 } })
 hooks.TaxiNodeOnButtonEnter({ GetID = function() return 1 end })
+hooks.TaxiNodeOnButtonEnter({ GetID = function() return 2 end })
+FlightMap_FlightPointPinMixin.OnMouseEnter({ taxiNodeData = { state = Enum.FlightPathState.Unreachable, slotIndex = 2 } })
 assert(#tooltipLines == 2 and tooltipLines[1] == "Flight time: 3:20" and tooltipLines[2] == tooltipLines[1], tooltipLines[1])
 -- Switched off, the tooltip stays Blizzard's.
 PyresinQoLDB.flightTimerMapTime = false
