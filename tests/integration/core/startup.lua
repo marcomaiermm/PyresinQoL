@@ -12,7 +12,7 @@ local files = {
     performance = { "Modules/EditMode/CustomDisplay.lua", "Modules/Performance/Performance.lua" },
     dungeonMaps = { "Modules/DungeonMaps/Data.lua", "Modules/DungeonMaps/Logic.lua", "Modules/DungeonMaps/DungeonMaps.lua" },
     experience = { "Modules/Experience/Experience.lua" },
-    flightTimer = { "Modules/FlightTimer/Data.lua", "Modules/FlightTimer/Options.lua", "Modules/FlightTimer/Bar.lua", "Modules/FlightTimer/FlightTimer.lua", "Modules/FlightTimer/EditMode.lua" },
+    flightTimer = { "Modules/FlightTimer/Data.lua", "Modules/FlightTimer/Times.lua", "Modules/FlightTimer/Options.lua", "Modules/FlightTimer/Bar.lua", "Modules/FlightTimer/FlightTimer.lua", "Modules/FlightTimer/EditMode.lua" },
     quests = { "Modules/Quests/Quests.lua", "Modules/Quests/Sparkles.lua" }, unitFrames = { "Modules/UnitFrames/UnitFrames.lua", "Modules/UnitFrames/TargetThreat.lua", "Modules/UnitFrames/DruidMana.lua", "Modules/UnitFrames/PlayerAuras.lua", "Modules/UnitFrames/TargetDebuffs.lua", "Modules/UnitFrames/NameplateThreat.lua", "Modules/UnitFrames/NameplateComboPoints.lua", "Modules/UnitFrames/ThreatMeter.lua" },
     tooltips = { "Modules/Tooltips/Tooltip.lua" }, gamepad = { "Modules/Gamepad/Gamepad.lua" },
     actionBars = { "Modules/ActionBars/Config.lua", "Modules/ActionBars/ActionBars.lua", "Modules/ActionBars/Visibility.lua", "Modules/ActionBars/EditMode.lua" },

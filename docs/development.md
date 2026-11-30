@@ -1005,14 +1005,26 @@ Catmull-Rom spline through the path's nodes; transports that change continent ar
 left out. Regenerate it after a client update with
 `python3 tools/build-flight-routes.py --build <build>`, which downloads the tables
 from wago.tools (`--source-dir` reads exported CSVs instead, `--check` runs only the
-self-check). Time is length / (speed × 1.2 with Frequent Flier): the speed starts at
-30.4 yards per second and moves a quarter of the way toward each normal landing's
-measurement; one outside 75–133% of the current speed is ignored. It is stored
-account-wide in `PyresinQoLFlightSpeed`, outside the profiles; the flight in progress
-is per character in `PyresinQoLFlight`, for a `/reload` mid-flight. A route with a
-hop missing from the data shows no timer. `Bar.lua` is the view, `FlightTimer.lua`
-the flight state and events, `EditMode.lua` the preview and options dialog. The Edit
-Mode mover comes from `ns.CreateEditModeDisplay` in
+self-check).
+
+A length misses what the server does: on a flight with stops it cuts the corner at
+some of them (passing Ironforge saves about 45 s, Stormwind about 15 s), and it flies
+the routes of Mount Hyjal much faster than their paths. So
+`Modules/FlightTimer/Times.lua` holds measured times of whole routes, in seconds
+without Frequent Flier, keyed by the node id of every stop joined with `:`, start
+first. `--times <folder>` regenerates it from `*_Flight_Alliance.lua` and
+`*_Flight_Horde.lua` files, matching every stop name to a node on the faction's map.
+
+A route takes as long as its last flights here, else its measured time, else length /
+speed; Frequent Flier divides that by 1.2. Every normal landing is stored for its route,
+averaged with the one before. The speed starts at 30.4 yards per second and moves a
+quarter of the way toward each direct flight's measurement, never one with stops; one
+outside 75–133% of the current speed is ignored. Both are stored account-wide in
+`PyresinQoLFlightTimes` and `PyresinQoLFlightSpeed`, outside the profiles; the flight in
+progress is per character in `PyresinQoLFlight`, for a `/reload` mid-flight. A route
+with a hop missing from the length data shows no timer. `Bar.lua` is the view,
+`FlightTimer.lua` the flight state and events, `EditMode.lua` the preview and options
+dialog. The Edit Mode mover comes from `ns.CreateEditModeDisplay` in
 `Modules/EditMode/CustomDisplay.lua`, shared with FPS / MS.
 
 ### Gamepad

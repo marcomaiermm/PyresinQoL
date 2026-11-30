@@ -6,7 +6,7 @@
 ## Version: 0.4.0
 # x-release-please-end
 ## X-License: MIT
-## SavedVariables: PyresinQoLDB, PyresinQoLFlightSpeed
+## SavedVariables: PyresinQoLDB, PyresinQoLFlightSpeed, PyresinQoLFlightTimes
 ## SavedVariablesPerCharacter: PyresinQoLFlight, PyresinQoLFlyouts, PyresinQoLQuests
 
 Core/Localization.lua
@@ -35,6 +35,7 @@ Modules/EditMode/PixelPerfect.lua
 Modules/EditMode/SettingsDialog.lua
 Modules/Experience/Experience.lua
 Modules/FlightTimer/Data.lua
+Modules/FlightTimer/Times.lua
 Modules/FlightTimer/Options.lua
 Modules/FlightTimer/Bar.lua
 Modules/FlightTimer/FlightTimer.lua
