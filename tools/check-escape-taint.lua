@@ -23,7 +23,7 @@ native("Blizzard_Game/Shared/Game.lua")
 ToggleGameMenu()
 assert(#errors == 0, table.concat(errors, "\n"))
 
-local ns = {}
+local ns = { dialogs = {} }
 function GetLocale() return "enUS" end
 Settings = { VarType = { Boolean = "boolean", String = "string", Number = "number" } }
 function Settings.CreateSliderOptions() return { SetLabelFormatter = function() end } end
@@ -31,7 +31,7 @@ function Settings.CreateCheckboxInitializer() return {} end
 function Settings.CreateSliderInitializer() return {} end
 function Settings.CreateColorSwatchInitializer() return {} end
 function CreateSettingsListSectionHeaderInitializer() return {} end
-function CreateSettingsButtonInitializer() return { AddModifyPredicate = function() end } end
+function CreateSettingsButtonInitializer() return { AddModifyPredicate = function() end, AddSearchTags = function() end } end
 MinimalSliderWithSteppersMixin = { Label = { Right = 1 } }
 PyresinQoLDB = { modules = { actionBars = true } }
 function ns.RegisterModuleSettings(_, build)
@@ -57,5 +57,8 @@ ToggleGameMenu()
 assert(#errors == 0, table.concat(errors, "\n"))
 assert(issecurevariable(_G, "StaticPopupDialogs"), "The native popup registry must stay secure")
 assert(issecurevariable(_G, "HelpFrame_EscapePressed"), "Native ESC handlers must stay secure")
-assert(StaticPopupDialogs.PYRESINQOL_ACTIONBAR_CONDITION, "The addon dialog must still be registered")
+for key in pairs(StaticPopupDialogs) do
+    assert(not key:find("^PYRESINQOL_"), "Addon dialogs stay off the native popup registry: " .. key)
+end
+assert(ns.dialogs.PYRESINQOL_ACTIONBAR_CONDITION, "The addon dialog must still be registered")
 print("PASS: native Escape remains secure after addon settings and later native handler registration")
