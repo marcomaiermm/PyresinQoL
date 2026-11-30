@@ -1,7 +1,7 @@
 -- Run from the addon directory: luajit tests/integration/flighttimer/flighttimer.lua
 local frames, fontStrings, hooks, callbacks = {}, {}, {}, {}
 local now, onTaxi, ticker = 1000, false, nil
-local ns = { customEditModeDisplays = {}, L = { flightTimer = "Flight Timer" } }
+local ns = { customEditModeDisplays = {}, L = { flightTimer = "Flight Timer", flightTimerTooltip = "Flight time: %s" } }
 local module = {}
 local rank = 0
 
@@ -84,7 +84,8 @@ function InCombatLockdown() return combat end
 function GetTime() return now end
 function UnitOnTaxi() return onTaxi end
 function UnitFactionGroup() return "Alliance" end
-Enum = { StatusBarInterpolation = { Immediate = 0 }, StatusBarTimerDirection = { ElapsedTime = 0 } }
+Enum = { StatusBarInterpolation = { Immediate = 0 }, StatusBarTimerDirection = { ElapsedTime = 0 },
+    FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 } }
 C_DurationUtil = { CreateDuration = function() return Object() end }
 local timers = {}
 C_Timer = { After = function(seconds, callback) timers[#timers + 1] = { at = now + seconds, callback = callback } end,
@@ -98,7 +99,18 @@ C_Traits = {
     GetConfigIDByTreeID = function() return 1 end,
     GetNodeInfo = function() return { activeRank = rank } end,
 }
-function hooksecurefunc(name, callback) hooks[name] = callback end
+function hooksecurefunc(target, name, callback)
+    if type(target) == "table" then target[name] = callback else hooks[target] = name end
+end
+-- The flight master tooltip: the TaxiFrame button and the FlightMap pin.
+local tooltipLines = {}
+GameTooltip = { Show = function() end }
+function GameTooltip_AddHighlightLine(_, text) tooltipLines[#tooltipLines + 1] = text end
+function SecondsToClock(sec) return string.format("%d:%02d", math.floor(sec / 60), sec % 60) end
+-- Slot 2 has a known route but is unreachable on this map, so only the state keeps its ETA out.
+function TaxiNodeGetType(slot) return ({ "CURRENT", "UNREACHABLE", "REACHABLE" })[slot] end
+FlightMap_FlightPointPinMixin = {}
+EventUtil = { ContinueOnAddOnLoaded = function(addon, callback) assert(addon == "Blizzard_FlightMap"); callback() end }
 function TakeTaxiNode(slot) hooks.TakeTaxiNode(slot) end
 function TaxiRequestEarlyLanding() hooks.TaxiRequestEarlyLanding() end
 -- Slots 1 (start), 2 and 3 are nodes 10, 20, 30; the flight goes 1 -> 2 -> 3.
@@ -133,6 +145,20 @@ for _, frame in ipairs(frames) do if frame.template == "EditModeSystemSelectionT
 assert(display.name == "PyresinQoLFlightTimer" and not display.shown)
 assert(mover.system.GetSystemName() == "PyresinQoL · Flight Timer" and not mover.shown)
 assert(ns.customEditModeDisplays[1] == display.customEditModeEntry and display.customEditModeEntry.frame == display)
+
+-- Hovering a reachable node shows the ETA under the cost, on both flight master maps; the start and unreachable nodes show none.
+hooks.TaxiNodeOnButtonEnter({ GetID = function() return 3 end })
+FlightMap_FlightPointPinMixin.OnMouseEnter({ taxiNodeData = { state = Enum.FlightPathState.Reachable, slotIndex = 3 } })
+FlightMap_FlightPointPinMixin.OnMouseEnter({ taxiNodeData = { state = Enum.FlightPathState.Current, slotIndex = 1 } })
+hooks.TaxiNodeOnButtonEnter({ GetID = function() return 1 end })
+hooks.TaxiNodeOnButtonEnter({ GetID = function() return 2 end })
+FlightMap_FlightPointPinMixin.OnMouseEnter({ taxiNodeData = { state = Enum.FlightPathState.Unreachable, slotIndex = 2 } })
+assert(#tooltipLines == 2 and tooltipLines[1] == "Flight time: 3:20" and tooltipLines[2] == tooltipLines[1], tooltipLines[1])
+-- Switched off, the tooltip stays Blizzard's.
+PyresinQoLDB.flightTimerMapTime = false
+hooks.TaxiNodeOnButtonEnter({ GetID = function() return 3 end })
+assert(#tooltipLines == 2)
+PyresinQoLDB.flightTimerMapTime = nil
 display.scripts.OnEvent(display, "PLAYER_LOGIN")
 assert(display.point[1] == "CENTER" and display.point[4] == 0 and display.point[5] == 250)
 
@@ -282,13 +308,13 @@ local checkboxes = {}
 for _, frame in ipairs(frames) do
     if frame.template == "EditModeSettingCheckboxTemplate" then checkboxes[#checkboxes + 1] = frame end
 end
-local zones, scrollNames, stopArrows, showPost = unpack(checkboxes)
-assert(zones and scrollNames and stopArrows.Button.enabled and showPost.Button.enabled)
+local mapTime, zones, scrollNames, stopArrows, showPost = unpack(checkboxes)
+assert(mapTime and zones and scrollNames and stopArrows.Button.enabled and showPost.Button.enabled)
 zones.OnCheckButtonClick()
 assert(PyresinQoLDB.flightTimerZones == false)
 zones.OnCheckButtonClick()
 -- Stops off greys out their own options; the centre line only runs with scrolling stops.
-local stops = module.flightTimerOptions[8]
+local stops = module.flightTimerOptions[9]
 assert(stops.key == "flightTimerStops")
 stops.setting:SetValue("off")
 display.Dialog:Refresh()

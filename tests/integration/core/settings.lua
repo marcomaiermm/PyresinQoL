@@ -158,16 +158,16 @@ h.navigation[6].scripts.OnClick()
 assert(h.settingsList.Header.Title.value == ns.L.experience and #h.settingsList.rendered == 4)
 assert(PyresinQoLDB.xpTextFormat == "both" and PyresinQoLDB.xpAlwaysShow and PyresinQoLDB.xpTooltip and PyresinQoLDB.xpQuestRewards)
 h.navigation[7].scripts.OnClick()
-assert(h.settingsList.Header.Title.value == ns.L.flightTimer and #h.settingsList.rendered == 12)
+assert(h.settingsList.Header.Title.value == ns.L.flightTimer and #h.settingsList.rendered == 13)
 assert(PyresinQoLDB.flightTimerStyle == "castbar" and PyresinQoLDB.flightTimerMarker == "pointed"
     and PyresinQoLDB.flightTimerFlags == "destination" and PyresinQoLDB.flightTimerStops == "scroll"
     and PyresinQoLDB.flightTimerTime == "left" and PyresinQoLDB.flightTimerOverlap == "ends"
-    and PyresinQoLDB.flightTimerScrollNames == true and PyresinQoLDB.flightTimerStopArrows == true
+    and PyresinQoLDB.flightTimerMapTime == true and PyresinQoLDB.flightTimerScrollNames == true and PyresinQoLDB.flightTimerStopArrows == true
     and PyresinQoLDB.flightTimerShowPost == true
     and PyresinQoLDB.flightTimerWidth == 300 and PyresinQoLDB.flightTimerScale == 100
     and PyresinQoLDB.flightTimerZones == true)
 -- A new scale reformats the width's on-screen text.
-local widthRow = h.settingsList.rendered[11]
+local widthRow = h.settingsList.rendered[12]
 widthRow.valueCallbacks.PyresinQoL_FlightTimerScale()
 assert(widthRow.SliderWithSteppers.formatted == 300)
 h.navigation[8].scripts.OnClick()
