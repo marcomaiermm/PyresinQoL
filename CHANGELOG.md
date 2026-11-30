@@ -1,5 +1,18 @@
 # PyresinQoL Changelog
 
+## [0.5.0](https://github.com/marcomaiermm/PyresinQoL/compare/v0.4.0...v0.5.0) (2026-11-30)
+
+
+### Features
+
+* **flighttimer:** flight time in the flight master tooltip ([#43](https://github.com/marcomaiermm/PyresinQoL/issues/43)) ([5dfa5ed](https://github.com/marcomaiermm/PyresinQoL/commit/5dfa5ed5f124e102940340507d3f4e6f86ce4ea9))
+
+
+### Bug Fixes
+
+* **flighttimer:** accurate flight times for routes with stops and on Mount Hyjal ([#45](https://github.com/marcomaiermm/PyresinQoL/issues/45)) ([18384fc](https://github.com/marcomaiermm/PyresinQoL/commit/18384fca44203d35db5347c42ef9fa97abb96448))
+* stop addon dialogs from breaking the guild window ([#42](https://github.com/marcomaiermm/PyresinQoL/issues/42)) ([869315f](https://github.com/marcomaiermm/PyresinQoL/commit/869315ff42792717f6fff74e3b99d0232ecbcab9))
+
 ## [0.4.0](https://github.com/marcomaiermm/PyresinQoL/compare/v0.3.0...v0.4.0) (2026-11-14)
 
 
