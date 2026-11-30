@@ -52,8 +52,9 @@ InCombatLockdown, InGlue = no, no
 GameTooltip = { IsOwned = no }
 GamepadSharedUtility = { BindingStack = {} }
 GamepadMode = { IsTargetingModifierDown = no }
-C_Spell = { GetSpellTexture = noop }
+C_Spell, C_PetInfo = { GetSpellTexture = noop }, { IsPetOrderMoveToPending = no }
 function UnitExists() return false end
+function UnitClassBase() return "WARRIOR" end
 UnitIsGameObject, UnitHasLootInteraction, UnitIsInInteractRange = no, no, no
 function SetPreferredGamepadInteractTarget()
     protectedCalls = protectedCalls + 1
