@@ -160,7 +160,7 @@ and uses the actual zero-gap wrapped-row rectangles; see AURA-001 in the error m
 - The preceding startup/exec sentinels were rejected. The separate callback/cleanup
   contract detected exactly four intentional failures and verified recovery.
 
-CI allows five minutes for the PR UI job, including image preparation and runner
+CI allows ten minutes for the PR UI job, including image preparation and runner
 variation; other PR budgets remain unchanged. Counts describe the scenarios above,
 not full native-client parity; see the [error map](../docs/test-error-map.md) for boundaries.
 
