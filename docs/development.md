@@ -241,8 +241,8 @@ image cache.
 
 The PR UI job has a **ten-minute timeout** to allow image preparation and runner
 variation, or 60 minutes when the PR changes the Dockerfile or a simulator patch;
-other PR jobs retain their **three-minute timeout**. PR checks restore
-existing simulator images and never compile Rust; a missing image fails promptly
+other PR jobs retain their **three-minute timeout**. PR checks without such a change
+restore existing simulator images and never compile Rust; a missing image fails promptly
 with preparation instructions. `main` and release checks can build on cache misses. The independent
 **UI simulator images** workflow refreshes the default-branch caches daily so
 normal feature branches can reuse them. It has a separate 30-minute build budget.
