@@ -47,8 +47,15 @@ PyresinQoLDB.modules = { quests = true } -- Opt-in; the quest page tests need it
 DEFAULTS, CLOSE = "Defaults", "Close"
 SETTINGS_SEARCH_RESULTS, SETTINGS_SEARCH_NOTHING_FOUND = "Search Results", "No settings found"
 -- Addon prompts must stay off Blizzard's shared StaticPopup frames, which taint native callers.
-StaticPopupDialogs = setmetatable({}, { __newindex = function(_, key) error("Addon dialog on StaticPopup: " .. key) end })
-function StaticPopup_Show(which) error("Addon dialog on StaticPopup: " .. tostring(which)) end
+-- _G resolves both names through __index, so rebinding either global also fails.
+local popups = {
+    StaticPopupDialogs = setmetatable({}, { __newindex = function(_, key) error("Addon dialog on StaticPopup: " .. key) end }),
+    StaticPopup_Show = function(which) error("Addon dialog on StaticPopup: " .. tostring(which)) end,
+}
+setmetatable(_G, { __index = popups, __newindex = function(globals, key, value)
+    if popups[key] then error("Addon code must not rebind " .. key) end
+    rawset(globals, key, value)
+end })
 ns.dialogs = {}
 EventRegistry = { RegisterCallback = function() end, TriggerEvent = function() end }
 UISpecialFrames, SlashCmdList = {}, {}
