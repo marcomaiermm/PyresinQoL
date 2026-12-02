@@ -242,20 +242,20 @@ h.settingsList.Header.DefaultsButton.scripts.OnClick()
 assert(updates.nameplate == 4 and PyresinQoLDB.nameplateThreat and PyresinQoLDB.nameplateThreatPosition == "RIGHT")
 assert(updates.combo == 2 and PyresinQoLDB.nameplateComboPoints)
 h.navigation[12].scripts.OnClick()
-assert(h.settingsList.Header.Title.value == ns.L.statusText and #h.settingsList.rendered == 5)
+assert(h.settingsList.Header.Title.value == ns.L.statusText and #h.settingsList.rendered == 4)
 assert(h.settingsList.rendered[1].Title.value == ns.L.hideStatusText)
-for _, unit in ipairs({ "pet", "target", "targettarget", "focus" }) do
+for _, unit in ipairs({ "pet", "target", "focus" }) do
     local key = unit .. "HideStatusText"
     assert(PyresinQoLDB[key] == false and settings[key].name == ns.L[key])
     settings[key]:SetValue(true)
     assert(PyresinQoLDB[key] == true)
 end
-assert(updates.statusText == 4)
+assert(updates.statusText == 3)
 h.settingsList.Header.DefaultsButton.scripts.OnClick()
-for _, unit in ipairs({ "pet", "target", "targettarget", "focus" }) do
+for _, unit in ipairs({ "pet", "target", "focus" }) do
     assert(PyresinQoLDB[unit .. "HideStatusText"] == false)
 end
-assert(updates.statusText == 8)
+assert(updates.statusText == 6)
 h.navigation[13].scripts.OnClick()
 assert(h.settingsList.Header.Title.value == ns.L.auras and #h.settingsList.rendered == 36)
 assert(not PyresinQoLDB.buffLayout and not PyresinQoLDB.debuffLayout)

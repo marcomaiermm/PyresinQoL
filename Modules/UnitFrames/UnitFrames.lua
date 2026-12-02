@@ -65,13 +65,11 @@ ns.RegisterModule("unitFrames", function(module)
             end)
         end
         hooksecurefunc(TargetFrame, "Update", module.UpdatePlayerFrame)
-        for unit, frame in pairs({ pet = PetFrame, target = TargetFrame,
-            targettarget = TargetFrame.totFrame, focus = FocusFrame }) do
-            local content = frame.TargetFrameContent and frame.TargetFrameContent.TargetFrameContentMain
-            for _, region in pairs({ frame.healthbar, frame.manabar, content and content.HealthBarsContainer }) do
-                for _, key in ipairs({ "TextString", "LeftText", "RightText", "DeadText", "UnconsciousText" }) do
-                    local text = region[key]
-                    if text then statusTexts[#statusTexts + 1] = { unit = unit, text = text } end
+        -- Only the values; DEAD/UNCONSCIOUS stay visible like Blizzard's own status text option.
+        for unit, frame in pairs({ pet = PetFrame, target = TargetFrame, focus = FocusFrame }) do
+            for _, bar in ipairs({ frame.healthbar, frame.manabar }) do
+                for _, key in ipairs({ "TextString", "LeftText", "RightText" }) do
+                    if bar[key] then statusTexts[#statusTexts + 1] = { unit = unit, text = bar[key] } end
                 end
             end
         end

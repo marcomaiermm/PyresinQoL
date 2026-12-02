@@ -55,7 +55,7 @@ ns.RegisterModuleSettings("unitFrames", function(module, context)
     end
 
     table.insert(context.pages.statusText.initializers, CreateSettingsListSectionHeaderInitializer(L.hideStatusText))
-    for _, unit in ipairs({ "pet", "target", "targettarget", "focus" }) do
+    for _, unit in ipairs({ "pet", "target", "focus" }) do
         local key = unit .. "HideStatusText"
         local setting = Register(context.pages.statusText, key, key, Settings.VarType.Boolean,
             L[key], false, module.UpdateStatusText)

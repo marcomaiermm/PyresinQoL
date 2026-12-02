@@ -914,14 +914,17 @@ in Blizzard's menu and reload.
 
 ### Per-unit status text
 
-The Status Text page independently hides pet, target, target-of-target and focus
-health/resource text, including native hover text and Dead/Unconscious labels.
+The Status Text page independently hides pet, target and focus health/resource
+values, including native hover text. Dead/Unconscious labels stay visible, as with
+Blizzard's own status text option.
 Defaults leave all text unchanged. The addon adds no hover overlay or bar-script
 hooks. Only font opacity is changed and restored; no status-text CVars, formatter
 calls or native visibility flags are modified.
 
-The Forever 1.60.1.69913 target-of-target template has no numeric text; its toggle
-covers the existing state labels. Frame paths were checked against the pinned
+Only each bar's `TextString`, `LeftText` and `RightText` are touched. Target and focus
+share these with `HealthBarsContainer` through `SetBarText`, so walking the container
+too would register them twice. The Forever 1.60.1.69913 target-of-target template has
+no numeric text, so it has no toggle. Frame paths were checked against the pinned
 [Blizzard source](https://github.com/Gethe/wow-ui-source/tree/70ef1b2fd78061a73f886c4a1e79dc5b5cff6d5e/Interface/AddOns/Blizzard_UnitFrame).
 Run `sh tests/run.sh`. In game, check each toggle, mouseover, target/focus changes,
 pet dismissal/resummoning, native text formats and combat; mocked tests cannot
