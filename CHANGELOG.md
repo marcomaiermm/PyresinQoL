@@ -1,5 +1,12 @@
 # PyresinQoL Changelog
 
+## [0.5.2](https://github.com/marcomaiermm/PyresinQoL/compare/v0.5.1...v0.5.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **unitframes:** target and focus percent and value show again after unhiding status text ([#49](https://github.com/marcomaiermm/PyresinQoL/issues/49)) ([4aa2fd1](https://github.com/marcomaiermm/PyresinQoL/commit/4aa2fd1e0ece99d9c711179d297472aef5acb687))
+
 ## [0.5.1](https://github.com/marcomaiermm/PyresinQoL/compare/v0.5.0...v0.5.1) (2026-12-02)
 
 
