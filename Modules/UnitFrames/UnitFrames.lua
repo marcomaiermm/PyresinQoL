@@ -65,13 +65,19 @@ ns.RegisterModule("unitFrames", function(module)
             end)
         end
         hooksecurefunc(TargetFrame, "Update", module.UpdatePlayerFrame)
+        -- SetBarText shares the container's Left/RightText with the health bar; a second
+        -- entry would remember alpha 0 and keep the text hidden after unhiding.
+        local seen = {}
         for unit, frame in pairs({ pet = PetFrame, target = TargetFrame,
             targettarget = TargetFrame.totFrame, focus = FocusFrame }) do
             local content = frame.TargetFrameContent and frame.TargetFrameContent.TargetFrameContentMain
             for _, region in pairs({ frame.healthbar, frame.manabar, content and content.HealthBarsContainer }) do
                 for _, key in ipairs({ "TextString", "LeftText", "RightText", "DeadText", "UnconsciousText" }) do
                     local text = region[key]
-                    if text then statusTexts[#statusTexts + 1] = { unit = unit, text = text } end
+                    if text and not seen[text] then
+                        seen[text] = true
+                        statusTexts[#statusTexts + 1] = { unit = unit, text = text }
+                    end
                 end
             end
         end
