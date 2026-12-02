@@ -44,6 +44,13 @@ PlayerFrame = { healthbar = Bar(), manabar = Bar() }
 TargetFrame = { healthbar = Bar(), manabar = Bar(), Update = function() end }
 PetFrame = { healthbar = Bar(), manabar = Bar() }
 FocusFrame = { healthbar = Bar(), manabar = Bar() }
+for _, frame in ipairs({ TargetFrame, FocusFrame }) do
+    -- Blizzard's SetBarText shares the container's Left/RightText with the health bar.
+    frame.TargetFrameContent = { TargetFrameContentMain = {
+        HealthBarsContainer = { DeadText = Bar().TextString, UnconsciousText = Bar().TextString,
+            LeftText = frame.healthbar.LeftText, RightText = frame.healthbar.RightText },
+    } }
+end
 local hooks = {}
 function hooksecurefunc(owner, method, callback)
     assert(method ~= "UpdateTextStringWithValues" and method ~= "UpdateTextString", "Leave native text updates untouched")
@@ -131,12 +138,22 @@ for _, unit in ipairs({ "pet", "target", "focus" }) do
             assert(bar.RightText.alpha == (unit == otherUnit and 0 or 1))
         end
     end
+    for _, otherUnit in ipairs({ "target", "focus" }) do
+        local container = statusFrames[otherUnit].TargetFrameContent.TargetFrameContentMain.HealthBarsContainer
+        assert(container.DeadText.alpha == 0.8 and container.UnconsciousText.alpha == 0.8,
+            "DEAD/UNCONSCIOUS stay visible like Blizzard's own option")
+    end
     assert(PlayerFrame.healthbar.TextString.alpha == 0.8, "Never hide the player's text")
     TargetFrame:Update()
     PyresinQoLDB[key] = false
     module.UpdateStatusText()
 end
 assert(FocusFrame.healthbar.TextString.alpha == 0.8)
+for _, frame in ipairs({ TargetFrame, FocusFrame }) do
+    local container = frame.TargetFrameContent.TargetFrameContentMain.HealthBarsContainer
+    assert(container.LeftText.alpha == 0.6 and container.RightText.alpha == 1,
+        "Shared Left/RightText must be restored after unhiding")
+end
 for _, bar in ipairs({ target, TargetFrame.manabar }) do
     bar.scripts.OnEnter(bar)
     PyresinQoLDB.targetHideStatusText = true
