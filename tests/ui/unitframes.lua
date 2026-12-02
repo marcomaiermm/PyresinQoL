@@ -38,14 +38,15 @@ local function AssertTargetNumbers()
     assertEquals("70%", bar.LeftText:GetText())
     assertTrue((bar.RightText:GetText() or "") ~= "")
 end
+local statusMenu
 UI.Flow("target status-text checkbox hides and restores the native numbers", {
-    function(_, sidebar, list)
+    function(canvas)
         hidden = Settings.GetSetting("PyresinQoL_targetHideStatusText")
         savedHidden = hidden:GetValue()
         hidden:SetValue(false)
         savedText, savedDisplay = GetCVar("statusText"), GetCVar("statusTextDisplay")
-        SetCVar("statusText", "1")
-        SetCVar("statusTextDisplay", "BOTH")
+        SetCVar("statusText", "0")
+        SetCVar("statusTextDisplay", "NONE")
         if UnitExists("target") then
             previousTarget = { UnitName("target"), UnitLevel("target"), select(3, UnitClass("target")), UnitCanAttack("player", "target") }
             previousHealth, previousMaximum = UnitHealth("target"), UnitHealthMax("target")
@@ -53,7 +54,25 @@ UI.Flow("target status-text checkbox hides and restores the native numbers", {
         A_Admin.SetTarget("Status text UI enemy", 80, 1, true)
         A_Admin.SetTargetHealth(7000, 10000)
         A_Admin.FireEvent("PLAYER_TARGET_CHANGED")
+        canvas:Hide()
+        -- The player picks the display mode in Blizzard's own Options > Interface > Status Text.
+        assertTrue(SettingsPanel:OpenToCategory(Settings.INTERFACE_CATEGORY_ID, STATUSTEXT_LABEL))
+    end,
+    function()
+        local native = SettingsPanel:GetSettingsList()
+        statusMenu = UI.VisibleSetting(native, Settings.GetSetting("PROXY_STATUS_TEXT")).Control.Dropdown
+        UI.OpenMenu(statusMenu)
+    end,
+    function() UI.SelectMenu(statusMenu, STATUS_TEXT_BOTH) end,
+    function()
+        assertEquals("BOTH", GetCVar("statusTextDisplay"))
+        assertEquals("1", GetCVar("statusText"))
+        HideUIPanel(SettingsPanel)
+    end,
+    function(_, sidebar, list)
+        assertFalse(SettingsPanel:IsShown())
         AssertTargetNumbers()
+        SlashCmdList.PQOL()
         UI.PageButton(sidebar, "Status Text"):Click()
         list:ScrollToElementByName(hidden:GetName())
     end,
@@ -72,6 +91,7 @@ UI.Flow("target status-text checkbox hides and restores the native numbers", {
     end,
 }, function()
     if hidden then hidden:SetValue(savedHidden) end
+    if SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
     if savedText then SetCVar("statusText", savedText); SetCVar("statusTextDisplay", savedDisplay) end
     if previousTarget then
         A_Admin.SetTarget(unpack(previousTarget))
