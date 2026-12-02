@@ -1,5 +1,12 @@
 # PyresinQoL Changelog
 
+## [0.5.1](https://github.com/marcomaiermm/PyresinQoL/compare/v0.5.0...v0.5.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **unitframes:** health text on the target frame shows again ([#47](https://github.com/marcomaiermm/PyresinQoL/issues/47)) ([b1495b4](https://github.com/marcomaiermm/PyresinQoL/commit/b1495b415e306aaacf6ab1f2fc3f849ec1f8711e))
+
 ## [0.5.0](https://github.com/marcomaiermm/PyresinQoL/compare/v0.4.0...v0.5.0) (2026-11-30)
 
 
