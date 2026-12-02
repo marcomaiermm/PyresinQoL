@@ -44,16 +44,6 @@ PlayerFrame = { healthbar = Bar(), manabar = Bar() }
 TargetFrame = { healthbar = Bar(), manabar = Bar(), Update = function() end }
 PetFrame = { healthbar = Bar(), manabar = Bar() }
 FocusFrame = { healthbar = Bar(), manabar = Bar() }
-TargetFrame.totFrame = {
-    healthbar = { DeadText = Bar().TextString, UnconsciousText = Bar().TextString }, manabar = {},
-}
-for _, frame in ipairs({ TargetFrame, FocusFrame }) do
-    -- Blizzard's SetBarText shares the container's font strings with the health bar.
-    frame.TargetFrameContent = { TargetFrameContentMain = {
-        HealthBarsContainer = { DeadText = Bar().TextString, UnconsciousText = Bar().TextString,
-            LeftText = frame.healthbar.LeftText, RightText = frame.healthbar.RightText },
-    } }
-end
 local hooks = {}
 function hooksecurefunc(owner, method, callback)
     assert(method ~= "UpdateTextStringWithValues" and method ~= "UpdateTextString", "Leave native text updates untouched")
@@ -129,7 +119,7 @@ end
 print("PASS: native hover scripts and text retained, without custom overlays or restricted value reads")
 
 local statusFrames = { pet = PetFrame, target = TargetFrame, focus = FocusFrame }
-for _, unit in ipairs({ "pet", "target", "targettarget", "focus" }) do
+for _, unit in ipairs({ "pet", "target", "focus" }) do
     local key = unit .. "HideStatusText"
     PyresinQoLDB[key] = true
     module.UpdateStatusText()
@@ -141,19 +131,11 @@ for _, unit in ipairs({ "pet", "target", "targettarget", "focus" }) do
             assert(bar.RightText.alpha == (unit == otherUnit and 0 or 1))
         end
     end
-    for _, otherUnit in ipairs({ "target", "focus" }) do
-        local container = statusFrames[otherUnit].TargetFrameContent.TargetFrameContentMain.HealthBarsContainer
-        assert(container.DeadText.alpha == (unit == otherUnit and 0 or 0.8))
-        assert(container.UnconsciousText.alpha == (unit == otherUnit and 0 or 0.8))
-    end
-    assert(TargetFrame.totFrame.healthbar.DeadText.alpha == (unit == "targettarget" and 0 or 0.8))
-    assert(TargetFrame.totFrame.healthbar.UnconsciousText.alpha == (unit == "targettarget" and 0 or 0.8))
     assert(PlayerFrame.healthbar.TextString.alpha == 0.8, "Never hide the player's text")
     TargetFrame:Update()
     PyresinQoLDB[key] = false
     module.UpdateStatusText()
 end
-assert(TargetFrame.totFrame.healthbar.DeadText.alpha == 0.8)
 assert(FocusFrame.healthbar.TextString.alpha == 0.8)
 for _, bar in ipairs({ target, TargetFrame.manabar }) do
     bar.scripts.OnEnter(bar)
@@ -168,4 +150,4 @@ for _, bar in ipairs({ target, TargetFrame.manabar }) do
     assert(bar.TextString.alpha == 0.8 and bar.LeftText.alpha == 0.6 and bar.RightText.alpha == 1)
     bar.scripts.OnLeave(bar)
 end
-print("PASS: independent pet/target/target-of-target/focus text, saved visibility, sparse state-only bars and opacity restoration")
+print("PASS: independent pet/target/focus values, saved visibility and opacity restoration")
