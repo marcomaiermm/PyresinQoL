@@ -103,17 +103,6 @@ assert(target.color[1] == 1 and target.texture.desaturation == 0, "Restricted cl
 units.target = "WARRIOR"
 TargetFrame:Update()
 
-for _, point in ipairs({ "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT" }) do
-    PyresinQoLDB.playerHPPosition = point
-    module.UpdatePlayerFrame()
-    assert(#hp.TextString.points == 1 and hp.TextString.points[1][1] == point
-        and hp.TextString.points[1][2] == hp and hp.TextString.points[1][3] == point)
-    assert(target.TextString.points[1][1] == "CENTER")
-    assert(PlayerFrame.manabar.TextString.points[1][1] == "CENTER")
-end
-PyresinQoLDB.targetManaPosition = "LEFT"
-TargetFrame:Update()
-assert(TargetFrame.manabar.TextString.points[1][1] == "LEFT")
 PyresinQoLDB.playerClassColor, PyresinQoLDB.targetClassColor = false, false
 module.UpdatePlayerFrame()
 assert(hp.texture.desaturation == 0 and hp.color[1] == 0.8, "Restore the latest native color")
@@ -125,7 +114,7 @@ assert(hp.texture.desaturation == 1)
 PyresinQoLDB.playerClassColor = false
 module.UpdatePlayerFrame()
 assert(hp.texture.desaturation == 0.35)
-print("PASS: independent player/target colors, target changes, NPCs, native texture restoration, nine positions and no restricted text access")
+print("PASS: independent player/target colors, target changes, NPCs, native texture restoration and no restricted text access")
 
 function SetCVar() error("Text visibility must not change global settings") end
 for _, bar in ipairs({ hp, PlayerFrame.manabar, target, TargetFrame.manabar }) do

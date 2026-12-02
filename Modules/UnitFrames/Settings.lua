@@ -94,17 +94,6 @@ ns.RegisterModuleSettings("unitFrames", function(module, context)
             local classColor = Register(unitPage, unit .. "ClassColor", unit .. "ClassColor", Settings.VarType.Boolean,
                 L.playerClassColor, false, module.UpdatePlayerFrame)
             AddControl(unitPage, Settings.CreateCheckboxInitializer(classColor, nil, L[unit .. "ClassColorHelp"]))
-            for _, resource in ipairs({ "HP", "Mana" }) do
-                local position = Register(unitPage, unit .. resource .. "Position", unit .. resource .. "Position",
-                    Settings.VarType.String, L["player" .. resource .. "Position"], "CENTER", module.UpdatePlayerFrame)
-                AddControl(unitPage, Settings.CreateDropdownInitializer(position, function()
-                    local options = Settings.CreateControlTextContainer()
-                    for _, point in ipairs({ "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT" }) do
-                        options:Add(point, L[point])
-                    end
-                    return options:GetData()
-                end, L.playerTextPositionHelp))
-            end
             if unit == "player" then
                 local mana = Register(unitPage, "DruidMana", "druidMana", Settings.VarType.Boolean,
                     L.druidMana, true, module.UpdateDruidMana)

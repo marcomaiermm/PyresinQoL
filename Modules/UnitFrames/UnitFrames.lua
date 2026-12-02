@@ -49,13 +49,6 @@ ns.RegisterModule("unitFrames", function(module)
         if not PyresinQoLDB then return end
         for unit, frame in pairs(frames) do
             UpdateClassColor(frame.healthbar, unit)
-            for resource, bar in pairs({ HP = frame.healthbar, Mana = frame.manabar }) do
-                local text = bar.TextString
-                local point = PyresinQoLDB[unit .. resource .. "Position"] or "CENTER"
-                local x = point:find("LEFT") and 2 or point:find("RIGHT") and -2 or 0
-                text:ClearAllPoints()
-                text:SetPoint(point, bar, point, x, 0)
-            end
         end
     end
 
