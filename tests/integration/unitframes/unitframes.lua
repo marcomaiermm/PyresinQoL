@@ -48,8 +48,10 @@ TargetFrame.totFrame = {
     healthbar = { DeadText = Bar().TextString, UnconsciousText = Bar().TextString }, manabar = {},
 }
 for _, frame in ipairs({ TargetFrame, FocusFrame }) do
+    -- Blizzard's SetBarText shares the container's font strings with the health bar.
     frame.TargetFrameContent = { TargetFrameContentMain = {
-        HealthBarsContainer = { DeadText = Bar().TextString, UnconsciousText = Bar().TextString },
+        HealthBarsContainer = { DeadText = Bar().TextString, UnconsciousText = Bar().TextString,
+            LeftText = frame.healthbar.LeftText, RightText = frame.healthbar.RightText },
     } }
 end
 local hooks = {}
